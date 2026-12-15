@@ -13,6 +13,9 @@ const TREE = "claude-code";
 const ADAPTER = "docs/harness/claude-code.md";
 const GUIDE = "docs/guide";
 const MANIFESTS = ["plugin.json", ".claude-plugin/plugin.json"];
+// Fork: Claude may start these skills on its own. The Cursor sources keep `disable-model-invocation`.
+const MODEL_INVOKED = ["architect", "blast-radius", "how", "poteto-mode", "tdd", "why"];
+const USER_ONLY = /^disable-model-invocation: true\n/m;
 const COMMAND = "node scripts/generate-pstack-harness-trees.mjs";
 const GITHUB = "https://github.com/cursor/plugins";
 const LINK = /\]\(([^)\s]+)\)/g;
@@ -96,6 +99,11 @@ for (const [skill, { usesCursorNames, wrap }] of classes) {
   if (name !== skill) problems.push(`skills/${skill}/SKILL.md has name ${JSON.stringify(name ?? "")}, not its folder name ${skill}`);
   if (!SKILL_NAME.test(skill) || skill.length > 64) problems.push(`skills/${skill} is not lowercase words joined by hyphens, at most 64 characters`);
 }
+for (const skill of MODEL_INVOKED) {
+  if (!skills.includes(skill) || !USER_ONLY.test(readFileSync(join(SKILLS, skill, "SKILL.md"), "utf8"))) {
+    problems.push(`MODEL_INVOKED lists ${skill}, but skills/${skill}/SKILL.md is missing or no longer sets disable-model-invocation`);
+  }
+}
 const adapter = readFileSync(join(PSTACK, ADAPTER), "utf8");
 for (const [key, using] of users) {
   if (!adapter.includes(key)) problems.push(`Claude Code adapter has no row for ${key}, used by ${using.join(", ")}`);
@@ -133,8 +141,15 @@ function render() {
     const text = files.get(path).bytes.toString("utf8");
     if (wrap) files.get(path).bytes = Buffer.from(text.replace(/^(# .*)\n+/m, `$1\n\n${line}\n\n`));
   }
+  for (const skill of MODEL_INVOKED) {
+    const entry = files.get(`skills/${skill}/SKILL.md`);
+    entry.bytes = Buffer.from(entry.bytes.toString("utf8").replace(USER_ONLY, ""));
+  }
   files.set("LICENSE", file(join(PSTACK, "LICENSE")));
-  for (const manifest of MANIFESTS) files.set(manifest, file(join(PSTACK, "plugin.json")));
+  // Fork: without a version, Claude Code uses the commit SHA, so every fork commit reaches installs without a bump.
+  const { version, ...manifestFields } = JSON.parse(readFileSync(join(PSTACK, "plugin.json"), "utf8"));
+  const manifestEntry = { bytes: Buffer.from(`${JSON.stringify(manifestFields, null, 2)}\n`), executable: false };
+  for (const manifest of MANIFESTS) files.set(manifest, manifestEntry);
   for (const [path, entry] of files) {
     if (!path.endsWith(".md")) continue;
     const text = entry.bytes.toString("utf8").replace(LINK, (link, href) => {
