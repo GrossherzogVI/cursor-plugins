@@ -1,6 +1,6 @@
 ---
 name: poteto-mode
-description: poteto's agent style for concise, detailed responses, deliberate subagents, unslopped prose, simple code, and verified work. Use for poteto, /poteto-mode, or requests to work in this style.
+description: "Start here for coding work in any repository: features, bug fixes, refactors, performance, reviews and planning. Sets the playbook, the subagent rules and the verification bar."
 icon: crown
 color: yellow
 ---

@@ -6,7 +6,7 @@ This fork of `cursor/plugins` changes how pstack runs in Claude Code. Claude Cod
 
 The fork's changes live in two hand-edited files. The generator applies them to the Claude Code tree:
 
-- `scripts/generate-pstack-harness-trees.mjs`: `MODEL_INVOKED` lists the skills Claude may start on its own. The generator removes their `disable-model-invocation` line. It also writes the manifests without `version`, so Claude Code versions the plugin by commit SHA and every push counts as an update.
+- `scripts/generate-pstack-harness-trees.mjs`: `MODEL_INVOKED` lists the skills Claude may start on its own. The generator removes their `disable-model-invocation` line. `DESCRIPTIONS` replaces a skill's description, so Claude picks `poteto-mode` for ordinary coding work. It also writes the manifests without `version`, so Claude Code versions the plugin by commit SHA and every push counts as an update.
 - `pstack/docs/harness/claude-code.md`, section "Role defaults": the model and effort per pstack role. A `~/.claude/rules/pstack-models.md` file would override it, so keep none.
 
 `harness/pstack/` is generated: change it only by running the generator, and commit its output. `pstack/` stays identical to upstream apart from the adapter file above, so upstream merges stay clean.

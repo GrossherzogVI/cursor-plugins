@@ -16,6 +16,11 @@ const MANIFESTS = ["plugin.json", ".claude-plugin/plugin.json"];
 // Fork: Claude may start these skills on its own. The Cursor sources keep `disable-model-invocation`.
 const MODEL_INVOKED = ["architect", "blast-radius", "how", "poteto-mode", "tdd", "why"];
 const USER_ONLY = /^disable-model-invocation: true\n/m;
+// Fork: the upstream description only matches "poteto" requests, so Claude never picked it for ordinary coding work.
+const DESCRIPTIONS = {
+  "poteto-mode":
+    "Start here for coding work in any repository: features, bug fixes, refactors, performance, reviews and planning. Sets the playbook, the subagent rules and the verification bar.",
+};
 const COMMAND = "node scripts/generate-pstack-harness-trees.mjs";
 const GITHUB = "https://github.com/cursor/plugins";
 const LINK = /\]\(([^)\s]+)\)/g;
@@ -144,6 +149,12 @@ function render() {
   for (const skill of MODEL_INVOKED) {
     const entry = files.get(`skills/${skill}/SKILL.md`);
     entry.bytes = Buffer.from(entry.bytes.toString("utf8").replace(USER_ONLY, ""));
+  }
+  for (const [skill, description] of Object.entries(DESCRIPTIONS)) {
+    const entry = files.get(`skills/${skill}/SKILL.md`);
+    const text = entry.bytes.toString("utf8");
+    if (!/^description: .*$/m.test(text)) throw new Error(`skills/${skill}/SKILL.md has no one-line description to replace`);
+    entry.bytes = Buffer.from(text.replace(/^description: .*$/m, `description: ${JSON.stringify(description)}`));
   }
   files.set("LICENSE", file(join(PSTACK, "LICENSE")));
   // Fork: without a version, Claude Code uses the commit SHA, so every fork commit reaches installs without a bump.
